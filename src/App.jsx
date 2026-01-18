@@ -12,9 +12,9 @@ import {
 } from "lucide-react";
 
 const DIFFICULTY_OPTIONS = [
-  { value: 5, label: "1-5", description: "Beginner" },
-  { value: 10, label: "1-10", description: "Intermediate" },
-  { value: 12, label: "1-12", description: "Full" },
+  { value: 5, label: "2-5", description: "Beginner" },
+  { value: 10, label: "2-10", description: "Intermediate" },
+  { value: 12, label: "2-12", description: "Master" },
 ];
 
 const COLOR_THEMES = [
