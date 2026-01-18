@@ -9,6 +9,11 @@ npm install          # Install dependencies
 npm run dev          # Start dev server at http://localhost:3000 (auto-opens browser)
 npm run build        # Production build to dist/
 npm run preview      # Preview production build
+
+# Mobile (Capacitor)
+npm run cap:sync     # Build web and sync to native projects
+npm run cap:android  # Build, sync, and open in Android Studio
+npm run cap:ios      # Build, sync, and open in Xcode
 ```
 
 ## Architecture
