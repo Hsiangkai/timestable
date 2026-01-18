@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Times Table Trainer</string>
-    <string name="title_activity_main">Times Table Trainer</string>
+    <string name="app_name">Times Table Fun</string>
+    <string name="title_activity_main">Times Table Fun</string>
     <string name="package_name">com.timestable.trainer</string>
     <string name="custom_url_scheme">com.timestable.trainer</string>
 </resources>
