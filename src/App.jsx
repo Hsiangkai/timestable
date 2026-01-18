@@ -17,6 +17,88 @@ const DIFFICULTY_OPTIONS = [
   { value: 12, label: "1-12", description: "Full" },
 ];
 
+const COLOR_THEMES = [
+  {
+    id: "purple",
+    label: "Purple",
+    bg: "from-purple-400 via-pink-400 to-blue-400",
+    cardBg: "from-purple-100 to-pink-100",
+    text: "text-purple-700",
+    badge: "bg-purple-200 text-purple-700",
+    button: "from-purple-500 to-pink-500",
+    border: "border-purple-300",
+    borderFocus: "focus:border-purple-500",
+    ring: "focus:ring-purple-200",
+    icon: "text-purple-600",
+    settingsBtn: "text-purple-500 hover:text-purple-700 hover:bg-purple-200",
+    statBg: "bg-purple-100",
+  },
+  {
+    id: "ocean",
+    label: "Ocean",
+    bg: "from-blue-400 via-cyan-400 to-teal-400",
+    cardBg: "from-blue-100 to-cyan-100",
+    text: "text-blue-700",
+    badge: "bg-blue-200 text-blue-700",
+    button: "from-blue-500 to-cyan-500",
+    border: "border-blue-300",
+    borderFocus: "focus:border-blue-500",
+    ring: "focus:ring-blue-200",
+    icon: "text-blue-600",
+    settingsBtn: "text-blue-500 hover:text-blue-700 hover:bg-blue-200",
+    statBg: "bg-blue-100",
+  },
+  {
+    id: "forest",
+    label: "Forest",
+    bg: "from-green-400 via-emerald-400 to-teal-400",
+    cardBg: "from-green-100 to-emerald-100",
+    text: "text-green-700",
+    badge: "bg-green-200 text-green-700",
+    button: "from-green-500 to-emerald-500",
+    border: "border-green-300",
+    borderFocus: "focus:border-green-500",
+    ring: "focus:ring-green-200",
+    icon: "text-green-600",
+    settingsBtn: "text-green-500 hover:text-green-700 hover:bg-green-200",
+    statBg: "bg-green-100",
+  },
+  {
+    id: "sunset",
+    label: "Sunset",
+    bg: "from-orange-400 via-red-400 to-pink-400",
+    cardBg: "from-orange-100 to-red-100",
+    text: "text-orange-700",
+    badge: "bg-orange-200 text-orange-700",
+    button: "from-orange-500 to-red-500",
+    border: "border-orange-300",
+    borderFocus: "focus:border-orange-500",
+    ring: "focus:ring-orange-200",
+    icon: "text-orange-600",
+    settingsBtn: "text-orange-500 hover:text-orange-700 hover:bg-orange-200",
+    statBg: "bg-orange-100",
+  },
+  {
+    id: "galaxy",
+    label: "Galaxy",
+    bg: "from-indigo-500 via-purple-500 to-pink-500",
+    cardBg: "from-indigo-100 to-purple-100",
+    text: "text-indigo-700",
+    badge: "bg-indigo-200 text-indigo-700",
+    button: "from-indigo-500 to-purple-500",
+    border: "border-indigo-300",
+    borderFocus: "focus:border-indigo-500",
+    ring: "focus:ring-indigo-200",
+    icon: "text-indigo-600",
+    settingsBtn: "text-indigo-500 hover:text-indigo-700 hover:bg-indigo-200",
+    statBg: "bg-indigo-100",
+  },
+];
+
+const getTheme = (themeId) => {
+  return COLOR_THEMES.find((t) => t.id === themeId) || COLOR_THEMES[0];
+};
+
 const App = () => {
   const [screen, setScreen] = useState("select"); // 'select', 'practice', 'stats'
   const [currentUser, setCurrentUser] = useState(null);
@@ -96,6 +178,7 @@ const App = () => {
       id: Date.now().toString(),
       name: newUserName.trim(),
       maxNumber: newUserDifficulty,
+      theme: "purple",
       totalScore: 0,
       bestStreak: 0,
       problems: [],
@@ -105,6 +188,18 @@ const App = () => {
     setUsers([...users, newUser]);
     setNewUserName("");
     setNewUserDifficulty(12);
+  };
+
+  // Change user theme
+  const changeUserTheme = (userId, newTheme) => {
+    setUsers(
+      users.map((user) => {
+        if (user.id === userId) {
+          return { ...user, theme: newTheme };
+        }
+        return user;
+      }),
+    );
   };
 
   // Change user difficulty (resets problems)
@@ -322,18 +417,19 @@ const App = () => {
                   DIFFICULTY_OPTIONS.find((d) => d.value === maxNum)?.label ||
                   `1-${maxNum}`;
                 const isEditing = editingUserId === user.id;
+                const theme = getTheme(user.theme);
 
                 return (
                   <div
                     key={user.id}
-                    className="bg-gradient-to-r from-purple-100 to-pink-100 p-6 rounded-2xl transition-all text-left"
+                    className={`bg-gradient-to-r ${theme.cardBg} p-6 rounded-2xl transition-all text-left`}
                   >
                     <div className="flex items-center justify-between mb-3">
-                      <div className="text-2xl font-bold text-purple-700">
+                      <div className={`text-2xl font-bold ${theme.text}`}>
                         {user.name}
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="bg-purple-200 text-purple-700 text-sm font-semibold px-3 py-1 rounded-full">
+                        <span className={`${theme.badge} text-sm font-semibold px-3 py-1 rounded-full`}>
                           {difficultyLabel}
                         </span>
                         <button
@@ -341,7 +437,7 @@ const App = () => {
                             e.stopPropagation();
                             setEditingUserId(isEditing ? null : user.id);
                           }}
-                          className="p-1 text-purple-500 hover:text-purple-700 hover:bg-purple-200 rounded-full transition-all"
+                          className={`p-1 ${theme.settingsBtn} rounded-full transition-all`}
                         >
                           <Settings className="w-5 h-5" />
                         </button>
@@ -367,6 +463,24 @@ const App = () => {
                               }`}
                             >
                               {option.label}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="text-sm font-semibold text-gray-600">
+                          Color Theme:
+                        </div>
+                        <div className="flex gap-2 flex-wrap">
+                          {COLOR_THEMES.map((theme) => (
+                            <button
+                              key={theme.id}
+                              onClick={() => changeUserTheme(user.id, theme.id)}
+                              className={`py-2 px-3 rounded-lg font-semibold text-sm transition-all ${
+                                (user.theme || "purple") === theme.id
+                                  ? `bg-gradient-to-r ${theme.bg} text-white`
+                                  : "bg-white text-gray-700 hover:bg-gray-100"
+                              }`}
+                            >
+                              {theme.label}
                             </button>
                           ))}
                         </div>
@@ -410,7 +524,7 @@ const App = () => {
                         </div>
                         <button
                           onClick={() => selectUser(user)}
-                          className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-3 rounded-xl hover:shadow-xl transform hover:scale-105 transition-all"
+                          className={`w-full bg-gradient-to-r ${theme.button} text-white font-bold py-3 rounded-xl hover:shadow-xl transform hover:scale-105 transition-all`}
                         >
                           Start Practice
                         </button>
@@ -482,27 +596,29 @@ const App = () => {
       </div>
     );
 
+  const practiceTheme = getTheme(currentUser.theme);
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-400 via-pink-400 to-blue-400 p-4">
+    <div className={`min-h-screen bg-gradient-to-br ${practiceTheme.bg} p-4`}>
       <div className="max-w-2xl mx-auto">
         {/* Header */}
         <div className="bg-white rounded-3xl shadow-2xl p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
             <button
               onClick={backToUserSelect}
-              className="flex items-center gap-2 text-purple-600 hover:text-purple-800 font-semibold"
+              className={`flex items-center gap-2 ${practiceTheme.icon} hover:opacity-80 font-semibold`}
             >
               <ArrowLeft className="w-6 h-6" />
               Switch User
             </button>
-            <div className="text-2xl font-bold text-purple-700">
+            <div className={`text-2xl font-bold ${practiceTheme.text}`}>
               {currentUser.name}
             </div>
           </div>
 
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <Brain className="w-10 h-10 text-purple-600" />
+              <Brain className={`w-10 h-10 ${practiceTheme.icon}`} />
               <h1 className="text-3xl font-bold text-gray-800">
                 Times Table Trainer
               </h1>
@@ -524,7 +640,7 @@ const App = () => {
           {/* Progress bar */}
           <div className="w-full bg-gray-200 rounded-full h-3">
             <div
-              className="bg-gradient-to-r from-purple-500 to-pink-500 h-3 rounded-full transition-all duration-500"
+              className={`bg-gradient-to-r ${practiceTheme.button} h-3 rounded-full transition-all duration-500`}
               style={{ width: `${Math.min((sessionScore / 20) * 100, 100)}%` }}
             />
           </div>
@@ -560,14 +676,14 @@ const App = () => {
               type="number"
               value={userAnswer}
               onChange={(e) => setUserAnswer(e.target.value)}
-              className="w-full text-5xl text-center font-bold border-4 border-purple-300 rounded-2xl px-6 py-4 focus:outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-200 transition-all"
+              className={`w-full text-5xl text-center font-bold border-4 ${practiceTheme.border} rounded-2xl px-6 py-4 focus:outline-none ${practiceTheme.borderFocus} focus:ring-4 ${practiceTheme.ring} transition-all`}
               placeholder="?"
               autoFocus
             />
 
             <button
               type="submit"
-              className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white text-2xl font-bold py-6 rounded-2xl hover:shadow-xl transform hover:scale-105 transition-all active:scale-95"
+              className={`w-full bg-gradient-to-r ${practiceTheme.button} text-white text-2xl font-bold py-6 rounded-2xl hover:shadow-xl transform hover:scale-105 transition-all active:scale-95`}
               disabled={!userAnswer}
             >
               Check Answer
