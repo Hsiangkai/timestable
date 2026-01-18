@@ -1,11 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Brain, Star, Trophy, Sparkles, Users, ArrowLeft, TrendingUp } from 'lucide-react';
+import { Brain, Star, Trophy, Sparkles, Users, ArrowLeft, TrendingUp, Settings } from 'lucide-react';
+
+const DIFFICULTY_OPTIONS = [
+  { value: 5, label: '1-5', description: 'Beginner' },
+  { value: 10, label: '1-10', description: 'Intermediate' },
+  { value: 12, label: '1-12', description: 'Full' },
+];
 
 const App = () => {
   const [screen, setScreen] = useState('select'); // 'select', 'practice', 'stats'
   const [currentUser, setCurrentUser] = useState(null);
   const [users, setUsers] = useState([]);
   const [newUserName, setNewUserName] = useState('');
+  const [newUserDifficulty, setNewUserDifficulty] = useState(12);
+  const [editingUserId, setEditingUserId] = useState(null);
   const [problems, setProblems] = useState([]);
   const [currentProblem, setCurrentProblem] = useState(null);
   const [userAnswer, setUserAnswer] = useState('');
@@ -49,10 +57,11 @@ const App = () => {
     if (userData.problems && userData.problems.length > 0) {
       return userData.problems;
     }
-    
+
+    const maxNum = userData.maxNumber || 12;
     const initialProblems = [];
-    for (let i = 1; i <= 12; i++) {
-      for (let j = 1; j <= 12; j++) {
+    for (let i = 1; i <= maxNum; i++) {
+      for (let j = 1; j <= maxNum; j++) {
         initialProblems.push({
           num1: i,
           num2: j,
@@ -71,18 +80,37 @@ const App = () => {
   // Create new user
   const createUser = () => {
     if (!newUserName.trim()) return;
-    
+
     const newUser = {
       id: Date.now().toString(),
       name: newUserName.trim(),
+      maxNumber: newUserDifficulty,
       totalScore: 0,
       bestStreak: 0,
       problems: [],
       createdAt: new Date().toISOString()
     };
-    
+
     setUsers([...users, newUser]);
     setNewUserName('');
+    setNewUserDifficulty(12);
+  };
+
+  // Change user difficulty (resets problems)
+  const changeUserDifficulty = (userId, newMaxNumber) => {
+    setUsers(users.map(user => {
+      if (user.id === userId) {
+        return {
+          ...user,
+          maxNumber: newMaxNumber,
+          problems: [], // Reset problems to re-initialize with new difficulty
+          totalScore: 0,
+          bestStreak: 0
+        };
+      }
+      return user;
+    }));
+    setEditingUserId(null);
   };
 
   // Select user and start practice
@@ -239,31 +267,85 @@ const App = () => {
             {/* Existing users */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
               {users.map(user => {
+                const maxNum = user.maxNumber || 12;
+                const totalProblems = maxNum * maxNum;
                 const masteredProblems = user.problems?.filter(p => p.correctCount >= 3).length || 0;
-                const totalProblems = 144; // 12x12
+                const difficultyLabel = DIFFICULTY_OPTIONS.find(d => d.value === maxNum)?.label || `1-${maxNum}`;
+                const isEditing = editingUserId === user.id;
 
                 return (
-                  <button
+                  <div
                     key={user.id}
-                    onClick={() => selectUser(user)}
-                    className="bg-gradient-to-r from-purple-100 to-pink-100 p-6 rounded-2xl hover:shadow-xl transform hover:scale-105 transition-all text-left"
+                    className="bg-gradient-to-r from-purple-100 to-pink-100 p-6 rounded-2xl transition-all text-left"
                   >
-                    <div className="text-2xl font-bold text-purple-700 mb-3">{user.name}</div>
-                    <div className="space-y-2 text-gray-700">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="text-2xl font-bold text-purple-700">{user.name}</div>
                       <div className="flex items-center gap-2">
-                        <Star className="w-5 h-5 text-yellow-600" />
-                        <span className="font-semibold">{user.totalScore} problems solved</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Trophy className="w-5 h-5 text-orange-600" />
-                        <span className="font-semibold">Best streak: {user.bestStreak}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <TrendingUp className="w-5 h-5 text-green-600" />
-                        <span className="font-semibold">{masteredProblems}/{totalProblems} mastered</span>
+                        <span className="bg-purple-200 text-purple-700 text-sm font-semibold px-3 py-1 rounded-full">
+                          {difficultyLabel}
+                        </span>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingUserId(isEditing ? null : user.id);
+                          }}
+                          className="p-1 text-purple-500 hover:text-purple-700 hover:bg-purple-200 rounded-full transition-all"
+                        >
+                          <Settings className="w-5 h-5" />
+                        </button>
                       </div>
                     </div>
-                  </button>
+
+                    {isEditing ? (
+                      <div className="space-y-3">
+                        <div className="text-sm font-semibold text-gray-600">Change Difficulty (resets progress):</div>
+                        <div className="flex gap-2">
+                          {DIFFICULTY_OPTIONS.map(option => (
+                            <button
+                              key={option.value}
+                              onClick={() => changeUserDifficulty(user.id, option.value)}
+                              className={`flex-1 py-2 px-3 rounded-lg font-semibold text-sm transition-all ${
+                                maxNum === option.value
+                                  ? 'bg-purple-500 text-white'
+                                  : 'bg-white text-purple-700 hover:bg-purple-200'
+                              }`}
+                            >
+                              {option.label}
+                            </button>
+                          ))}
+                        </div>
+                        <button
+                          onClick={() => setEditingUserId(null)}
+                          className="w-full py-2 text-gray-600 hover:text-gray-800 text-sm"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="space-y-2 text-gray-700 mb-4">
+                          <div className="flex items-center gap-2">
+                            <Star className="w-5 h-5 text-yellow-600" />
+                            <span className="font-semibold">{user.totalScore} problems solved</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Trophy className="w-5 h-5 text-orange-600" />
+                            <span className="font-semibold">Best streak: {user.bestStreak}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <TrendingUp className="w-5 h-5 text-green-600" />
+                            <span className="font-semibold">{masteredProblems}/{totalProblems} mastered</span>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => selectUser(user)}
+                          className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold py-3 rounded-xl hover:shadow-xl transform hover:scale-105 transition-all"
+                        >
+                          Start Practice
+                        </button>
+                      </>
+                    )}
+                  </div>
                 );
               })}
             </div>
@@ -271,21 +353,41 @@ const App = () => {
             {/* Add new user */}
             <div className="border-t-2 border-gray-200 pt-8">
               <h2 className="text-2xl font-bold text-gray-800 mb-4">Add New Learner</h2>
-              <div className="flex gap-4">
+              <div className="space-y-4">
                 <input
                   type="text"
                   value={newUserName}
                   onChange={(e) => setNewUserName(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && createUser()}
                   placeholder="Enter name..."
-                  className="flex-1 text-xl border-2 border-purple-300 rounded-xl px-6 py-4 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200"
+                  className="w-full text-xl border-2 border-purple-300 rounded-xl px-6 py-4 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200"
                 />
+                <div>
+                  <label className="block text-lg font-semibold text-gray-700 mb-2">Difficulty Level</label>
+                  <div className="flex gap-3">
+                    {DIFFICULTY_OPTIONS.map(option => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => setNewUserDifficulty(option.value)}
+                        className={`flex-1 py-3 px-4 rounded-xl font-semibold transition-all ${
+                          newUserDifficulty === option.value
+                            ? 'bg-purple-500 text-white shadow-lg'
+                            : 'bg-purple-100 text-purple-700 hover:bg-purple-200'
+                        }`}
+                      >
+                        <div className="text-lg">{option.label}</div>
+                        <div className="text-sm opacity-80">{option.description}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <button
                   onClick={createUser}
                   disabled={!newUserName.trim()}
-                  className="bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xl font-bold px-8 py-4 rounded-xl hover:shadow-xl transform hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xl font-bold px-8 py-4 rounded-xl hover:shadow-xl transform hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Add
+                  Add Learner
                 </button>
               </div>
             </div>
