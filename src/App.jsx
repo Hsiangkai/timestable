@@ -70,8 +70,8 @@ const App = () => {
 
     const maxNum = userData.maxNumber || 12;
     const initialProblems = [];
-    for (let i = 1; i <= maxNum; i++) {
-      for (let j = 1; j <= maxNum; j++) {
+    for (let i = 2; i <= maxNum; i++) {
+      for (let j = 2; j <= maxNum; j++) {
         initialProblems.push({
           num1: i,
           num2: j,
@@ -306,7 +306,7 @@ const App = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
               {users.map((user) => {
                 const maxNum = user.maxNumber || 12;
-                const totalProblems = maxNum * maxNum;
+                const totalProblems = (maxNum - 1) * (maxNum - 1);
                 const masteredProblems =
                   user.problems?.filter((p) => p.correctCount >= 3).length || 0;
                 const difficultyLabel =
