@@ -14,6 +14,15 @@ npm run preview      # Preview production build
 npm run cap:sync     # Build web and sync to native projects
 npm run cap:android  # Build, sync, and open in Android Studio
 npm run cap:ios      # Build, sync, and open in Xcode
+
+# Run on simulators (requires JAVA_HOME set to Android Studio JDK)
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+npx cap run android --target <emulator_name>  # Run on Android emulator
+npx cap run ios --target <simulator_name>     # Run on iOS simulator
+
+# List available emulators/simulators
+$ANDROID_HOME/emulator/emulator -list-avds   # List Android emulators
+xcrun simctl list devices available          # List iOS simulators
 ```
 
 ## Architecture
