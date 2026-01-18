@@ -1,25 +1,34 @@
-import React, { useState, useEffect } from 'react';
-import { Brain, Star, Trophy, Sparkles, Users, ArrowLeft, TrendingUp, Settings } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import {
+  Brain,
+  Star,
+  Trophy,
+  Sparkles,
+  Users,
+  ArrowLeft,
+  TrendingUp,
+  Settings,
+} from "lucide-react";
 
 const DIFFICULTY_OPTIONS = [
-  { value: 5, label: '1-5', description: 'Beginner' },
-  { value: 10, label: '1-10', description: 'Intermediate' },
-  { value: 12, label: '1-12', description: 'Full' },
+  { value: 5, label: "1-5", description: "Beginner" },
+  { value: 10, label: "1-10", description: "Intermediate" },
+  { value: 12, label: "1-12", description: "Full" },
 ];
 
 const App = () => {
-  const [screen, setScreen] = useState('select'); // 'select', 'practice', 'stats'
+  const [screen, setScreen] = useState("select"); // 'select', 'practice', 'stats'
   const [currentUser, setCurrentUser] = useState(null);
   const [users, setUsers] = useState([]);
-  const [newUserName, setNewUserName] = useState('');
+  const [newUserName, setNewUserName] = useState("");
   const [newUserDifficulty, setNewUserDifficulty] = useState(12);
   const [editingUserId, setEditingUserId] = useState(null);
   const [problems, setProblems] = useState([]);
   const [currentProblem, setCurrentProblem] = useState(null);
-  const [userAnswer, setUserAnswer] = useState('');
+  const [userAnswer, setUserAnswer] = useState("");
   const [sessionScore, setSessionScore] = useState(0);
   const [streak, setStreak] = useState(0);
-  const [feedback, setFeedback] = useState('');
+  const [feedback, setFeedback] = useState("");
   const [showCelebration, setShowCelebration] = useState(false);
 
   // Spaced repetition intervals (in number of problems)
@@ -29,12 +38,12 @@ const App = () => {
   useEffect(() => {
     const loadUsers = () => {
       try {
-        const savedUsers = localStorage.getItem('timesTableUsers');
+        const savedUsers = localStorage.getItem("timesTableUsers");
         if (savedUsers) {
           setUsers(JSON.parse(savedUsers));
         }
       } catch (error) {
-        console.error('Error loading users:', error);
+        console.error("Error loading users:", error);
         setUsers([]);
       }
     };
@@ -45,9 +54,9 @@ const App = () => {
   useEffect(() => {
     if (users.length > 0) {
       try {
-        localStorage.setItem('timesTableUsers', JSON.stringify(users));
+        localStorage.setItem("timesTableUsers", JSON.stringify(users));
       } catch (error) {
-        console.error('Error saving users:', error);
+        console.error("Error saving users:", error);
       }
     }
   }, [users]);
@@ -70,7 +79,7 @@ const App = () => {
           nextReview: 0,
           correctCount: 0,
           totalAttempts: 0,
-          lastSeen: -1
+          lastSeen: -1,
         });
       }
     }
@@ -88,28 +97,30 @@ const App = () => {
       totalScore: 0,
       bestStreak: 0,
       problems: [],
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
     };
 
     setUsers([...users, newUser]);
-    setNewUserName('');
+    setNewUserName("");
     setNewUserDifficulty(12);
   };
 
   // Change user difficulty (resets problems)
   const changeUserDifficulty = (userId, newMaxNumber) => {
-    setUsers(users.map(user => {
-      if (user.id === userId) {
-        return {
-          ...user,
-          maxNumber: newMaxNumber,
-          problems: [], // Reset problems to re-initialize with new difficulty
-          totalScore: 0,
-          bestStreak: 0
-        };
-      }
-      return user;
-    }));
+    setUsers(
+      users.map((user) => {
+        if (user.id === userId) {
+          return {
+            ...user,
+            maxNumber: newMaxNumber,
+            problems: [], // Reset problems to re-initialize with new difficulty
+            totalScore: 0,
+            bestStreak: 0,
+          };
+        }
+        return user;
+      }),
+    );
     setEditingUserId(null);
   };
 
@@ -121,71 +132,88 @@ const App = () => {
     setCurrentProblem(getNextProblem(userProblems, user.totalScore));
     setSessionScore(0);
     setStreak(0);
-    setScreen('practice');
+    setScreen("practice");
   };
 
   // Save user progress
   const saveProgress = (updatedUser) => {
-    setUsers(users.map(u => u.id === updatedUser.id ? updatedUser : u));
+    setUsers(users.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
   };
 
   const getNextProblem = (problemList, currentIndex) => {
     // Find problems that are due for review
-    const dueProblems = problemList.filter((p, idx) => 
-      idx !== currentIndex && p.nextReview <= currentIndex
+    const dueProblems = problemList.filter(
+      (p, idx) => idx !== currentIndex && p.nextReview <= currentIndex,
     );
 
     if (dueProblems.length > 0) {
       // Prioritize problems with lower accuracy
       dueProblems.sort((a, b) => {
-        const accuracyA = a.totalAttempts > 0 ? a.correctCount / a.totalAttempts : 0;
-        const accuracyB = b.totalAttempts > 0 ? b.correctCount / b.totalAttempts : 0;
+        const accuracyA =
+          a.totalAttempts > 0 ? a.correctCount / a.totalAttempts : 0;
+        const accuracyB =
+          b.totalAttempts > 0 ? b.correctCount / b.totalAttempts : 0;
         return accuracyA - accuracyB;
       });
       return dueProblems[0];
     }
 
     // If no reviews due, get next new problem
-    const unseenProblems = problemList.filter((p, idx) => 
-      idx !== currentIndex && p.lastSeen === -1
+    const unseenProblems = problemList.filter(
+      (p, idx) => idx !== currentIndex && p.lastSeen === -1,
     );
-    
-    return unseenProblems.length > 0 ? unseenProblems[0] : problemList[Math.floor(Math.random() * problemList.length)];
+
+    return unseenProblems.length > 0
+      ? unseenProblems[0]
+      : problemList[Math.floor(Math.random() * problemList.length)];
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    
-    console.log('Submit clicked - userAnswer:', userAnswer);
-    
+
+    console.log("Submit clicked - userAnswer:", userAnswer);
+
     const answer = parseInt(userAnswer);
     const correct = answer === currentProblem.answer;
 
-    console.log('Answer:', answer, 'Correct answer:', currentProblem.answer, 'Is correct:', correct);
+    console.log(
+      "Answer:",
+      answer,
+      "Correct answer:",
+      currentProblem.answer,
+      "Is correct:",
+      correct,
+    );
 
     if (correct) {
       const newSessionScore = sessionScore + 1;
       const newStreak = streak + 1;
       setSessionScore(newSessionScore);
       setStreak(newStreak);
-      setFeedback('🎉 Correct!');
-      
+      setFeedback("🎉 Correct!");
+
       if (newStreak % 5 === 0) {
         setShowCelebration(true);
         setTimeout(() => setShowCelebration(false), 2000);
       }
 
       // Update problem with spaced repetition
-      const updatedProblems = problems.map(p => {
+      const updatedProblems = problems.map((p) => {
         if (p.num1 === currentProblem.num1 && p.num2 === currentProblem.num2) {
-          const newRepetition = Math.min(p.repetition + 1, INTERVALS.length - 1);
+          const newRepetition = Math.min(
+            p.repetition + 1,
+            INTERVALS.length - 1,
+          );
           return {
             ...p,
             repetition: newRepetition,
             correctCount: p.correctCount + 1,
             totalAttempts: p.totalAttempts + 1,
-            nextReview: currentUser.totalScore + newSessionScore + INTERVALS[newRepetition],
-            lastSeen: currentUser.totalScore + newSessionScore
+            nextReview:
+              currentUser.totalScore +
+              newSessionScore +
+              INTERVALS[newRepetition],
+            lastSeen: currentUser.totalScore + newSessionScore,
           };
         }
         return p;
@@ -198,28 +226,32 @@ const App = () => {
         ...currentUser,
         totalScore: currentUser.totalScore + 1,
         bestStreak: Math.max(currentUser.bestStreak, newStreak),
-        problems: updatedProblems
+        problems: updatedProblems,
       };
       setCurrentUser(updatedUser);
       saveProgress(updatedUser);
 
       setTimeout(() => {
-        setCurrentProblem(getNextProblem(updatedProblems, problems.indexOf(currentProblem)));
-        setFeedback('');
+        setCurrentProblem(
+          getNextProblem(updatedProblems, problems.indexOf(currentProblem)),
+        );
+        setFeedback("");
       }, 1000);
     } else {
       setStreak(0);
-      setFeedback(`Not quite! ${currentProblem.num1} × ${currentProblem.num2} = ${currentProblem.answer}`);
-      
+      setFeedback(
+        `Not quite! ${currentProblem.num1} × ${currentProblem.num2} = ${currentProblem.answer}`,
+      );
+
       // Reset repetition for incorrect answers
-      const updatedProblems = problems.map(p => {
+      const updatedProblems = problems.map((p) => {
         if (p.num1 === currentProblem.num1 && p.num2 === currentProblem.num2) {
           return {
             ...p,
             repetition: 0,
             totalAttempts: p.totalAttempts + 1,
             nextReview: currentUser.totalScore + sessionScore + 1,
-            lastSeen: currentUser.totalScore + sessionScore
+            lastSeen: currentUser.totalScore + sessionScore,
           };
         }
         return p;
@@ -230,22 +262,24 @@ const App = () => {
       // Save updated problems
       const updatedUser = {
         ...currentUser,
-        problems: updatedProblems
+        problems: updatedProblems,
       };
       setCurrentUser(updatedUser);
       saveProgress(updatedUser);
 
       setTimeout(() => {
-        setCurrentProblem(getNextProblem(updatedProblems, problems.indexOf(currentProblem)));
-        setFeedback('');
+        setCurrentProblem(
+          getNextProblem(updatedProblems, problems.indexOf(currentProblem)),
+        );
+        setFeedback("");
       }, 2000);
     }
 
-    setUserAnswer('');
+    setUserAnswer("");
   };
 
   const backToUserSelect = () => {
-    setScreen('select');
+    setScreen("select");
     setCurrentUser(null);
     setProblems([]);
     setCurrentProblem(null);
@@ -254,23 +288,28 @@ const App = () => {
   };
 
   // User Selection Screen
-  if (screen === 'select') {
+  if (screen === "select") {
     return (
       <div className="min-h-screen bg-gradient-to-br from-purple-400 via-pink-400 to-blue-400 p-4">
         <div className="max-w-4xl mx-auto py-8">
           <div className="bg-white rounded-3xl shadow-2xl p-8">
             <div className="flex items-center justify-center gap-3 mb-8">
               <Users className="w-12 h-12 text-purple-600" />
-              <h1 className="text-4xl font-bold text-gray-800">Who's Learning Today?</h1>
+              <h1 className="text-4xl font-bold text-gray-800">
+                Who's Learning Today?
+              </h1>
             </div>
 
             {/* Existing users */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-              {users.map(user => {
+              {users.map((user) => {
                 const maxNum = user.maxNumber || 12;
                 const totalProblems = maxNum * maxNum;
-                const masteredProblems = user.problems?.filter(p => p.correctCount >= 3).length || 0;
-                const difficultyLabel = DIFFICULTY_OPTIONS.find(d => d.value === maxNum)?.label || `1-${maxNum}`;
+                const masteredProblems =
+                  user.problems?.filter((p) => p.correctCount >= 3).length || 0;
+                const difficultyLabel =
+                  DIFFICULTY_OPTIONS.find((d) => d.value === maxNum)?.label ||
+                  `1-${maxNum}`;
                 const isEditing = editingUserId === user.id;
 
                 return (
@@ -279,7 +318,9 @@ const App = () => {
                     className="bg-gradient-to-r from-purple-100 to-pink-100 p-6 rounded-2xl transition-all text-left"
                   >
                     <div className="flex items-center justify-between mb-3">
-                      <div className="text-2xl font-bold text-purple-700">{user.name}</div>
+                      <div className="text-2xl font-bold text-purple-700">
+                        {user.name}
+                      </div>
                       <div className="flex items-center gap-2">
                         <span className="bg-purple-200 text-purple-700 text-sm font-semibold px-3 py-1 rounded-full">
                           {difficultyLabel}
@@ -298,16 +339,20 @@ const App = () => {
 
                     {isEditing ? (
                       <div className="space-y-3">
-                        <div className="text-sm font-semibold text-gray-600">Change Difficulty (resets progress):</div>
+                        <div className="text-sm font-semibold text-gray-600">
+                          Change Difficulty (resets progress):
+                        </div>
                         <div className="flex gap-2">
-                          {DIFFICULTY_OPTIONS.map(option => (
+                          {DIFFICULTY_OPTIONS.map((option) => (
                             <button
                               key={option.value}
-                              onClick={() => changeUserDifficulty(user.id, option.value)}
+                              onClick={() =>
+                                changeUserDifficulty(user.id, option.value)
+                              }
                               className={`flex-1 py-2 px-3 rounded-lg font-semibold text-sm transition-all ${
                                 maxNum === option.value
-                                  ? 'bg-purple-500 text-white'
-                                  : 'bg-white text-purple-700 hover:bg-purple-200'
+                                  ? "bg-purple-500 text-white"
+                                  : "bg-white text-purple-700 hover:bg-purple-200"
                               }`}
                             >
                               {option.label}
@@ -326,15 +371,21 @@ const App = () => {
                         <div className="space-y-2 text-gray-700 mb-4">
                           <div className="flex items-center gap-2">
                             <Star className="w-5 h-5 text-yellow-600" />
-                            <span className="font-semibold">{user.totalScore} problems solved</span>
+                            <span className="font-semibold">
+                              {user.totalScore} problems solved
+                            </span>
                           </div>
                           <div className="flex items-center gap-2">
                             <Trophy className="w-5 h-5 text-orange-600" />
-                            <span className="font-semibold">Best streak: {user.bestStreak}</span>
+                            <span className="font-semibold">
+                              Best streak: {user.bestStreak}
+                            </span>
                           </div>
                           <div className="flex items-center gap-2">
                             <TrendingUp className="w-5 h-5 text-green-600" />
-                            <span className="font-semibold">{masteredProblems}/{totalProblems} mastered</span>
+                            <span className="font-semibold">
+                              {masteredProblems}/{totalProblems} mastered
+                            </span>
                           </div>
                         </div>
                         <button
@@ -352,32 +403,38 @@ const App = () => {
 
             {/* Add new user */}
             <div className="border-t-2 border-gray-200 pt-8">
-              <h2 className="text-2xl font-bold text-gray-800 mb-4">Add New Learner</h2>
+              <h2 className="text-2xl font-bold text-gray-800 mb-4">
+                Add New Learner
+              </h2>
               <div className="space-y-4">
                 <input
                   type="text"
                   value={newUserName}
                   onChange={(e) => setNewUserName(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && createUser()}
+                  onKeyPress={(e) => e.key === "Enter" && createUser()}
                   placeholder="Enter name..."
                   className="w-full text-xl border-2 border-purple-300 rounded-xl px-6 py-4 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200"
                 />
                 <div>
-                  <label className="block text-lg font-semibold text-gray-700 mb-2">Difficulty Level</label>
+                  <label className="block text-lg font-semibold text-gray-700 mb-2">
+                    Difficulty Level
+                  </label>
                   <div className="flex gap-3">
-                    {DIFFICULTY_OPTIONS.map(option => (
+                    {DIFFICULTY_OPTIONS.map((option) => (
                       <button
                         key={option.value}
                         type="button"
                         onClick={() => setNewUserDifficulty(option.value)}
                         className={`flex-1 py-3 px-4 rounded-xl font-semibold transition-all ${
                           newUserDifficulty === option.value
-                            ? 'bg-purple-500 text-white shadow-lg'
-                            : 'bg-purple-100 text-purple-700 hover:bg-purple-200'
+                            ? "bg-purple-500 text-white shadow-lg"
+                            : "bg-purple-100 text-purple-700 hover:bg-purple-200"
                         }`}
                       >
                         <div className="text-lg">{option.label}</div>
-                        <div className="text-sm opacity-80">{option.description}</div>
+                        <div className="text-sm opacity-80">
+                          {option.description}
+                        </div>
                       </button>
                     ))}
                   </div>
@@ -398,7 +455,12 @@ const App = () => {
   }
 
   // Practice Screen
-  if (!currentProblem) return <div className="flex items-center justify-center h-screen">Loading...</div>;
+  if (!currentProblem)
+    return (
+      <div className="flex items-center justify-center h-screen">
+        Loading...
+      </div>
+    );
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-400 via-pink-400 to-blue-400 p-4">
@@ -413,18 +475,24 @@ const App = () => {
               <ArrowLeft className="w-6 h-6" />
               Switch User
             </button>
-            <div className="text-2xl font-bold text-purple-700">{currentUser.name}</div>
+            <div className="text-2xl font-bold text-purple-700">
+              {currentUser.name}
+            </div>
           </div>
 
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               <Brain className="w-10 h-10 text-purple-600" />
-              <h1 className="text-3xl font-bold text-gray-800">Times Table Trainer</h1>
+              <h1 className="text-3xl font-bold text-gray-800">
+                Times Table Trainer
+              </h1>
             </div>
             <div className="flex gap-4">
               <div className="flex items-center gap-2 bg-yellow-100 px-4 py-2 rounded-full">
                 <Star className="w-5 h-5 text-yellow-600" />
-                <span className="font-bold text-yellow-700">{currentUser.totalScore}</span>
+                <span className="font-bold text-yellow-700">
+                  {currentUser.totalScore}
+                </span>
               </div>
               <div className="flex items-center gap-2 bg-orange-100 px-4 py-2 rounded-full">
                 <Trophy className="w-5 h-5 text-orange-600" />
@@ -432,15 +500,17 @@ const App = () => {
               </div>
             </div>
           </div>
-          
+
           {/* Progress bar */}
           <div className="w-full bg-gray-200 rounded-full h-3">
-            <div 
+            <div
               className="bg-gradient-to-r from-purple-500 to-pink-500 h-3 rounded-full transition-all duration-500"
               style={{ width: `${Math.min((sessionScore / 20) * 100, 100)}%` }}
             />
           </div>
-          <div className="text-center text-sm text-gray-600 mt-2">Session: {sessionScore} problems</div>
+          <div className="text-center text-sm text-gray-600 mt-2">
+            Session: {sessionScore} problems
+          </div>
         </div>
 
         {/* Celebration overlay */}
@@ -473,7 +543,7 @@ const App = () => {
               placeholder="?"
               autoFocus
             />
-            
+
             <button
               type="submit"
               className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white text-2xl font-bold py-6 rounded-2xl hover:shadow-xl transform hover:scale-105 transition-all active:scale-95"
@@ -485,11 +555,13 @@ const App = () => {
 
           {/* Feedback */}
           {feedback && (
-            <div className={`mt-6 text-2xl font-bold py-4 px-6 rounded-2xl ${
-              feedback.includes('Correct') 
-                ? 'bg-green-100 text-green-700' 
-                : 'bg-red-100 text-red-700'
-            }`}>
+            <div
+              className={`mt-6 text-2xl font-bold py-4 px-6 rounded-2xl ${
+                feedback.includes("Correct")
+                  ? "bg-green-100 text-green-700"
+                  : "bg-red-100 text-red-700"
+              }`}
+            >
               {feedback}
             </div>
           )}
@@ -498,7 +570,9 @@ const App = () => {
         {/* Info section */}
         <div className="mt-6 bg-white/80 rounded-2xl p-6 text-center">
           <p className="text-gray-700 text-lg">
-            <span className="font-bold">🧠 Smart Learning:</span> Problems you get right will come back at just the right time to help you remember them forever!
+            <span className="font-bold">🧠 Smart Learning:</span> Problems you
+            get right will come back at just the right time to help you remember
+            them forever!
           </p>
         </div>
       </div>

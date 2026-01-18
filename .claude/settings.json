@@ -1,0 +1,33 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write(*.{js,jsx,ts,tsx})",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "prettier --write \"$file\""
+          }
+        ]
+      },
+      {
+        "matcher": "Write(*.py)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -m black \"$file\""
+          }
+        ]
+      },
+      {
+        "matcher": "Write(*.{css,scss})",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "prettier --write \"$file\""
+          }
+        ]
+      }
+    ]
+  }
+}
