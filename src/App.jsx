@@ -17,6 +17,11 @@ const DIFFICULTY_OPTIONS = [
   { value: 12, label: "2-12", description: "Master" },
 ];
 
+const PRACTICE_MODES = [
+  { id: "times", label: "× only" },
+  { id: "both", label: "× and ÷" },
+];
+
 const COLOR_THEMES = [
   {
     id: "purple",
@@ -180,6 +185,7 @@ const App = () => {
       name: newUserName.trim(),
       maxNumber: newUserDifficulty,
       theme: "purple",
+      practiceMode: "both",
       totalScore: 0,
       bestStreak: 0,
       problems: [],
@@ -197,6 +203,18 @@ const App = () => {
       users.map((user) => {
         if (user.id === userId) {
           return { ...user, theme: newTheme };
+        }
+        return user;
+      }),
+    );
+  };
+
+  // Change user practice mode
+  const changeUserPracticeMode = (userId, newMode) => {
+    setUsers(
+      users.map((user) => {
+        if (user.id === userId) {
+          return { ...user, practiceMode: newMode };
         }
         return user;
       }),
@@ -235,7 +253,7 @@ const App = () => {
     setCurrentUser(user);
     const userProblems = initializeProblems(user);
     setProblems(userProblems);
-    showNextProblem(getNextProblem(userProblems, user.totalScore));
+    showNextProblem(getNextProblem(userProblems, user.totalScore), user);
     setSessionScore(0);
     setStreak(0);
     setScreen("practice");
@@ -274,9 +292,10 @@ const App = () => {
       : problemList[Math.floor(Math.random() * problemList.length)];
   };
 
-  const showNextProblem = (problem) => {
+  const showNextProblem = (problem, user = currentUser) => {
     setCurrentProblem(problem);
-    setUseDivision(Math.random() < 0.5);
+    const mode = user?.practiceMode || "both";
+    setUseDivision(mode === "both" ? Math.random() < 0.5 : false);
   };
 
   const handleSubmit = (e) => {
@@ -490,6 +509,24 @@ const App = () => {
                               }`}
                             >
                               {theme.label}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="text-sm font-semibold text-gray-600">
+                          Practice Mode:
+                        </div>
+                        <div className="flex gap-2">
+                          {PRACTICE_MODES.map((mode) => (
+                            <button
+                              key={mode.id}
+                              onClick={() => changeUserPracticeMode(user.id, mode.id)}
+                              className={`flex-1 py-2 px-3 rounded-lg font-semibold text-sm transition-all ${
+                                (user.practiceMode || "both") === mode.id
+                                  ? "bg-purple-500 text-white"
+                                  : "bg-white text-purple-700 hover:bg-purple-200"
+                              }`}
+                            >
+                              {mode.label}
                             </button>
                           ))}
                         </div>
