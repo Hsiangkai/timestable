@@ -108,6 +108,7 @@ const App = () => {
   const [editingUserId, setEditingUserId] = useState(null);
   const [problems, setProblems] = useState([]);
   const [currentProblem, setCurrentProblem] = useState(null);
+  const [useDivision, setUseDivision] = useState(false);
   const [userAnswer, setUserAnswer] = useState("");
   const [sessionScore, setSessionScore] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -234,7 +235,7 @@ const App = () => {
     setCurrentUser(user);
     const userProblems = initializeProblems(user);
     setProblems(userProblems);
-    setCurrentProblem(getNextProblem(userProblems, user.totalScore));
+    showNextProblem(getNextProblem(userProblems, user.totalScore));
     setSessionScore(0);
     setStreak(0);
     setScreen("practice");
@@ -273,19 +274,25 @@ const App = () => {
       : problemList[Math.floor(Math.random() * problemList.length)];
   };
 
+  const showNextProblem = (problem) => {
+    setCurrentProblem(problem);
+    setUseDivision(Math.random() < 0.5);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
 
     console.log("Submit clicked - userAnswer:", userAnswer);
 
     const answer = parseInt(userAnswer);
-    const correct = answer === currentProblem.answer;
+    const expectedAnswer = useDivision ? currentProblem.num2 : currentProblem.answer;
+    const correct = answer === expectedAnswer;
 
     console.log(
       "Answer:",
       answer,
       "Correct answer:",
-      currentProblem.answer,
+      expectedAnswer,
       "Is correct:",
       correct,
     );
@@ -337,7 +344,7 @@ const App = () => {
       saveProgress(updatedUser);
 
       setTimeout(() => {
-        setCurrentProblem(
+        showNextProblem(
           getNextProblem(updatedProblems, problems.indexOf(currentProblem)),
         );
         setFeedback("");
@@ -345,7 +352,9 @@ const App = () => {
     } else {
       setStreak(0);
       setFeedback(
-        `Not quite! ${currentProblem.num1} × ${currentProblem.num2} = ${currentProblem.answer}`,
+        useDivision
+          ? `Not quite! ${currentProblem.answer} ÷ ${currentProblem.num1} = ${currentProblem.num2}`
+          : `Not quite! ${currentProblem.num1} × ${currentProblem.num2} = ${currentProblem.answer}`,
       );
 
       // Reset repetition for incorrect answers
@@ -373,7 +382,7 @@ const App = () => {
       saveProgress(updatedUser);
 
       setTimeout(() => {
-        setCurrentProblem(
+        showNextProblem(
           getNextProblem(updatedProblems, problems.indexOf(currentProblem)),
         );
         setFeedback("");
@@ -666,7 +675,9 @@ const App = () => {
         <div className="bg-white rounded-3xl shadow-2xl p-12 text-center">
           <div className="mb-8">
             <div className="text-7xl font-bold text-gray-800 mb-6">
-              {currentProblem.num1} × {currentProblem.num2} =
+              {useDivision
+                ? `${currentProblem.answer} ÷ ${currentProblem.num1}`
+                : `${currentProblem.num1} × ${currentProblem.num2}`} =
             </div>
           </div>
 
