@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   TrendingUp,
   Settings,
+  Trash2,
 } from "lucide-react";
 
 const DIFFICULTY_OPTIONS = [
@@ -123,6 +124,14 @@ const App = () => {
       }),
     );
     setEditingUserId(null);
+  };
+
+  // Delete user
+  const deleteUser = (userId) => {
+    if (window.confirm("Are you sure you want to delete this user? All progress will be lost.")) {
+      setUsers(users.filter((user) => user.id !== userId));
+      setEditingUserId(null);
+    }
   };
 
   // Select user and start practice
@@ -361,12 +370,21 @@ const App = () => {
                             </button>
                           ))}
                         </div>
-                        <button
-                          onClick={() => setEditingUserId(null)}
-                          className="w-full py-2 text-gray-600 hover:text-gray-800 text-sm"
-                        >
-                          Cancel
-                        </button>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => setEditingUserId(null)}
+                            className="flex-1 py-2 text-gray-600 hover:text-gray-800 text-sm"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            onClick={() => deleteUser(user.id)}
+                            className="flex items-center justify-center gap-1 px-4 py-2 text-red-600 hover:text-red-800 hover:bg-red-100 rounded-lg text-sm transition-all"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            Delete
+                          </button>
+                        </div>
                       </div>
                     ) : (
                       <>
