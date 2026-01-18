@@ -1,0 +1,407 @@
+import React, { useState, useEffect } from 'react';
+import { Brain, Star, Trophy, Sparkles, Users, ArrowLeft, TrendingUp } from 'lucide-react';
+
+const App = () => {
+  const [screen, setScreen] = useState('select'); // 'select', 'practice', 'stats'
+  const [currentUser, setCurrentUser] = useState(null);
+  const [users, setUsers] = useState([]);
+  const [newUserName, setNewUserName] = useState('');
+  const [problems, setProblems] = useState([]);
+  const [currentProblem, setCurrentProblem] = useState(null);
+  const [userAnswer, setUserAnswer] = useState('');
+  const [sessionScore, setSessionScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [feedback, setFeedback] = useState('');
+  const [showCelebration, setShowCelebration] = useState(false);
+
+  // Spaced repetition intervals (in number of problems)
+  const INTERVALS = [1, 3, 7, 15, 30];
+
+  // Load users from localStorage on mount
+  useEffect(() => {
+    const loadUsers = () => {
+      try {
+        const savedUsers = localStorage.getItem('timesTableUsers');
+        if (savedUsers) {
+          setUsers(JSON.parse(savedUsers));
+        }
+      } catch (error) {
+        console.error('Error loading users:', error);
+        setUsers([]);
+      }
+    };
+    loadUsers();
+  }, []);
+
+  // Save users to localStorage whenever users change
+  useEffect(() => {
+    if (users.length > 0) {
+      try {
+        localStorage.setItem('timesTableUsers', JSON.stringify(users));
+      } catch (error) {
+        console.error('Error saving users:', error);
+      }
+    }
+  }, [users]);
+
+  // Initialize problems for a user
+  const initializeProblems = (userData) => {
+    if (userData.problems && userData.problems.length > 0) {
+      return userData.problems;
+    }
+    
+    const initialProblems = [];
+    for (let i = 1; i <= 12; i++) {
+      for (let j = 1; j <= 12; j++) {
+        initialProblems.push({
+          num1: i,
+          num2: j,
+          answer: i * j,
+          repetition: 0,
+          nextReview: 0,
+          correctCount: 0,
+          totalAttempts: 0,
+          lastSeen: -1
+        });
+      }
+    }
+    return initialProblems.sort(() => Math.random() - 0.5);
+  };
+
+  // Create new user
+  const createUser = () => {
+    if (!newUserName.trim()) return;
+    
+    const newUser = {
+      id: Date.now().toString(),
+      name: newUserName.trim(),
+      totalScore: 0,
+      bestStreak: 0,
+      problems: [],
+      createdAt: new Date().toISOString()
+    };
+    
+    setUsers([...users, newUser]);
+    setNewUserName('');
+  };
+
+  // Select user and start practice
+  const selectUser = (user) => {
+    setCurrentUser(user);
+    const userProblems = initializeProblems(user);
+    setProblems(userProblems);
+    setCurrentProblem(getNextProblem(userProblems, user.totalScore));
+    setSessionScore(0);
+    setStreak(0);
+    setScreen('practice');
+  };
+
+  // Save user progress
+  const saveProgress = (updatedUser) => {
+    setUsers(users.map(u => u.id === updatedUser.id ? updatedUser : u));
+  };
+
+  const getNextProblem = (problemList, currentIndex) => {
+    // Find problems that are due for review
+    const dueProblems = problemList.filter((p, idx) => 
+      idx !== currentIndex && p.nextReview <= currentIndex
+    );
+
+    if (dueProblems.length > 0) {
+      // Prioritize problems with lower accuracy
+      dueProblems.sort((a, b) => {
+        const accuracyA = a.totalAttempts > 0 ? a.correctCount / a.totalAttempts : 0;
+        const accuracyB = b.totalAttempts > 0 ? b.correctCount / b.totalAttempts : 0;
+        return accuracyA - accuracyB;
+      });
+      return dueProblems[0];
+    }
+
+    // If no reviews due, get next new problem
+    const unseenProblems = problemList.filter((p, idx) => 
+      idx !== currentIndex && p.lastSeen === -1
+    );
+    
+    return unseenProblems.length > 0 ? unseenProblems[0] : problemList[Math.floor(Math.random() * problemList.length)];
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    
+    console.log('Submit clicked - userAnswer:', userAnswer);
+    
+    const answer = parseInt(userAnswer);
+    const correct = answer === currentProblem.answer;
+
+    console.log('Answer:', answer, 'Correct answer:', currentProblem.answer, 'Is correct:', correct);
+
+    if (correct) {
+      const newSessionScore = sessionScore + 1;
+      const newStreak = streak + 1;
+      setSessionScore(newSessionScore);
+      setStreak(newStreak);
+      setFeedback('🎉 Correct!');
+      
+      if (newStreak % 5 === 0) {
+        setShowCelebration(true);
+        setTimeout(() => setShowCelebration(false), 2000);
+      }
+
+      // Update problem with spaced repetition
+      const updatedProblems = problems.map(p => {
+        if (p.num1 === currentProblem.num1 && p.num2 === currentProblem.num2) {
+          const newRepetition = Math.min(p.repetition + 1, INTERVALS.length - 1);
+          return {
+            ...p,
+            repetition: newRepetition,
+            correctCount: p.correctCount + 1,
+            totalAttempts: p.totalAttempts + 1,
+            nextReview: currentUser.totalScore + newSessionScore + INTERVALS[newRepetition],
+            lastSeen: currentUser.totalScore + newSessionScore
+          };
+        }
+        return p;
+      });
+
+      setProblems(updatedProblems);
+
+      // Update and save user progress
+      const updatedUser = {
+        ...currentUser,
+        totalScore: currentUser.totalScore + 1,
+        bestStreak: Math.max(currentUser.bestStreak, newStreak),
+        problems: updatedProblems
+      };
+      setCurrentUser(updatedUser);
+      saveProgress(updatedUser);
+
+      setTimeout(() => {
+        setCurrentProblem(getNextProblem(updatedProblems, problems.indexOf(currentProblem)));
+        setFeedback('');
+      }, 1000);
+    } else {
+      setStreak(0);
+      setFeedback(`Not quite! ${currentProblem.num1} × ${currentProblem.num2} = ${currentProblem.answer}`);
+      
+      // Reset repetition for incorrect answers
+      const updatedProblems = problems.map(p => {
+        if (p.num1 === currentProblem.num1 && p.num2 === currentProblem.num2) {
+          return {
+            ...p,
+            repetition: 0,
+            totalAttempts: p.totalAttempts + 1,
+            nextReview: currentUser.totalScore + sessionScore + 1,
+            lastSeen: currentUser.totalScore + sessionScore
+          };
+        }
+        return p;
+      });
+
+      setProblems(updatedProblems);
+
+      // Save updated problems
+      const updatedUser = {
+        ...currentUser,
+        problems: updatedProblems
+      };
+      setCurrentUser(updatedUser);
+      saveProgress(updatedUser);
+
+      setTimeout(() => {
+        setCurrentProblem(getNextProblem(updatedProblems, problems.indexOf(currentProblem)));
+        setFeedback('');
+      }, 2000);
+    }
+
+    setUserAnswer('');
+  };
+
+  const backToUserSelect = () => {
+    setScreen('select');
+    setCurrentUser(null);
+    setProblems([]);
+    setCurrentProblem(null);
+    setSessionScore(0);
+    setStreak(0);
+  };
+
+  // User Selection Screen
+  if (screen === 'select') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-purple-400 via-pink-400 to-blue-400 p-4">
+        <div className="max-w-4xl mx-auto py-8">
+          <div className="bg-white rounded-3xl shadow-2xl p-8">
+            <div className="flex items-center justify-center gap-3 mb-8">
+              <Users className="w-12 h-12 text-purple-600" />
+              <h1 className="text-4xl font-bold text-gray-800">Who's Learning Today?</h1>
+            </div>
+
+            {/* Existing users */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+              {users.map(user => {
+                const masteredProblems = user.problems?.filter(p => p.correctCount >= 3).length || 0;
+                const totalProblems = 144; // 12x12
+
+                return (
+                  <button
+                    key={user.id}
+                    onClick={() => selectUser(user)}
+                    className="bg-gradient-to-r from-purple-100 to-pink-100 p-6 rounded-2xl hover:shadow-xl transform hover:scale-105 transition-all text-left"
+                  >
+                    <div className="text-2xl font-bold text-purple-700 mb-3">{user.name}</div>
+                    <div className="space-y-2 text-gray-700">
+                      <div className="flex items-center gap-2">
+                        <Star className="w-5 h-5 text-yellow-600" />
+                        <span className="font-semibold">{user.totalScore} problems solved</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Trophy className="w-5 h-5 text-orange-600" />
+                        <span className="font-semibold">Best streak: {user.bestStreak}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <TrendingUp className="w-5 h-5 text-green-600" />
+                        <span className="font-semibold">{masteredProblems}/{totalProblems} mastered</span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Add new user */}
+            <div className="border-t-2 border-gray-200 pt-8">
+              <h2 className="text-2xl font-bold text-gray-800 mb-4">Add New Learner</h2>
+              <div className="flex gap-4">
+                <input
+                  type="text"
+                  value={newUserName}
+                  onChange={(e) => setNewUserName(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && createUser()}
+                  placeholder="Enter name..."
+                  className="flex-1 text-xl border-2 border-purple-300 rounded-xl px-6 py-4 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200"
+                />
+                <button
+                  onClick={createUser}
+                  disabled={!newUserName.trim()}
+                  className="bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xl font-bold px-8 py-4 rounded-xl hover:shadow-xl transform hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Add
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Practice Screen
+  if (!currentProblem) return <div className="flex items-center justify-center h-screen">Loading...</div>;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-purple-400 via-pink-400 to-blue-400 p-4">
+      <div className="max-w-2xl mx-auto">
+        {/* Header */}
+        <div className="bg-white rounded-3xl shadow-2xl p-6 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <button
+              onClick={backToUserSelect}
+              className="flex items-center gap-2 text-purple-600 hover:text-purple-800 font-semibold"
+            >
+              <ArrowLeft className="w-6 h-6" />
+              Switch User
+            </button>
+            <div className="text-2xl font-bold text-purple-700">{currentUser.name}</div>
+          </div>
+
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <Brain className="w-10 h-10 text-purple-600" />
+              <h1 className="text-3xl font-bold text-gray-800">Times Table Trainer</h1>
+            </div>
+            <div className="flex gap-4">
+              <div className="flex items-center gap-2 bg-yellow-100 px-4 py-2 rounded-full">
+                <Star className="w-5 h-5 text-yellow-600" />
+                <span className="font-bold text-yellow-700">{currentUser.totalScore}</span>
+              </div>
+              <div className="flex items-center gap-2 bg-orange-100 px-4 py-2 rounded-full">
+                <Trophy className="w-5 h-5 text-orange-600" />
+                <span className="font-bold text-orange-700">{streak}</span>
+              </div>
+            </div>
+          </div>
+          
+          {/* Progress bar */}
+          <div className="w-full bg-gray-200 rounded-full h-3">
+            <div 
+              className="bg-gradient-to-r from-purple-500 to-pink-500 h-3 rounded-full transition-all duration-500"
+              style={{ width: `${Math.min((sessionScore / 20) * 100, 100)}%` }}
+            />
+          </div>
+          <div className="text-center text-sm text-gray-600 mt-2">Session: {sessionScore} problems</div>
+        </div>
+
+        {/* Celebration overlay */}
+        {showCelebration && (
+          <div className="fixed inset-0 flex items-center justify-center pointer-events-none z-50">
+            <div className="bg-yellow-400 text-white text-4xl font-bold px-12 py-8 rounded-3xl shadow-2xl animate-bounce">
+              <div className="flex items-center gap-4">
+                <Sparkles className="w-12 h-12" />
+                <span>{streak} in a row! 🎊</span>
+                <Sparkles className="w-12 h-12" />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Problem card */}
+        <div className="bg-white rounded-3xl shadow-2xl p-12 text-center">
+          <div className="mb-8">
+            <div className="text-7xl font-bold text-gray-800 mb-6">
+              {currentProblem.num1} × {currentProblem.num2} = ?
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <input
+              type="number"
+              value={userAnswer}
+              onChange={(e) => setUserAnswer(e.target.value)}
+              className="w-full text-5xl text-center font-bold border-4 border-purple-300 rounded-2xl px-6 py-4 focus:outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-200 transition-all"
+              placeholder="?"
+              autoFocus
+            />
+            
+            <button
+              type="submit"
+              className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white text-2xl font-bold py-6 rounded-2xl hover:shadow-xl transform hover:scale-105 transition-all active:scale-95"
+              disabled={!userAnswer}
+            >
+              Check Answer
+            </button>
+          </form>
+
+          {/* Feedback */}
+          {feedback && (
+            <div className={`mt-6 text-2xl font-bold py-4 px-6 rounded-2xl ${
+              feedback.includes('Correct') 
+                ? 'bg-green-100 text-green-700' 
+                : 'bg-red-100 text-red-700'
+            }`}>
+              {feedback}
+            </div>
+          )}
+        </div>
+
+        {/* Info section */}
+        <div className="mt-6 bg-white/80 rounded-2xl p-6 text-center">
+          <p className="text-gray-700 text-lg">
+            <span className="font-bold">🧠 Smart Learning:</span> Problems you get right will come back at just the right time to help you remember them forever!
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default App;
