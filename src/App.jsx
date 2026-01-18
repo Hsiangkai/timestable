@@ -711,7 +711,7 @@ const App = () => {
         {/* Problem card */}
         <div className="bg-white rounded-3xl shadow-2xl p-12 text-center">
           <div className="mb-8">
-            <div className="text-7xl font-bold text-gray-800 mb-6">
+            <div className="text-5xl font-bold text-gray-800 mb-6">
               {useDivision
                 ? `${currentProblem.answer} ÷ ${currentProblem.num1}`
                 : `${currentProblem.num1} × ${currentProblem.num2}`} =
