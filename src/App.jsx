@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Brain,
   Star,
@@ -30,6 +30,7 @@ const App = () => {
   const [streak, setStreak] = useState(0);
   const [feedback, setFeedback] = useState("");
   const [showCelebration, setShowCelebration] = useState(false);
+  const answerInputRef = useRef(null);
 
   // Spaced repetition intervals (in number of problems)
   const INTERVALS = [1, 3, 7, 15, 30];
@@ -276,6 +277,7 @@ const App = () => {
     }
 
     setUserAnswer("");
+    answerInputRef.current?.focus();
   };
 
   const backToUserSelect = () => {
@@ -536,6 +538,7 @@ const App = () => {
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <input
+              ref={answerInputRef}
               type="number"
               value={userAnswer}
               onChange={(e) => setUserAnswer(e.target.value)}
