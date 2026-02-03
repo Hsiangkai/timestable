@@ -108,7 +108,7 @@ const getTheme = (themeId) => {
 
 // Product IDs for in-app purchases
 const PRODUCT_IDS = {
-  ios: 'com.timestable.trainer.removeads',
+  ios: 'com.mumucat.timestablefun.removeads',
   android: 'remove_ads',
 };
 
