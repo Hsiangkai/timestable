@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { AdMob, BannerAdSize, BannerAdPosition } from '@capacitor-community/admob';
+import { NativePurchases } from '@capgo/native-purchases';
 
 const DIFFICULTY_OPTIONS = [
   { value: 5, label: "2-5", description: "Beginner" },
@@ -105,6 +106,12 @@ const getTheme = (themeId) => {
   return COLOR_THEMES.find((t) => t.id === themeId) || COLOR_THEMES[0];
 };
 
+// Product IDs for in-app purchases
+const PRODUCT_IDS = {
+  ios: 'com.timestable.trainer.removeads',
+  android: 'remove_ads',
+};
+
 const App = () => {
   const [screen, setScreen] = useState("select"); // 'select', 'practice', 'stats'
   const [currentUser, setCurrentUser] = useState(null);
@@ -122,11 +129,58 @@ const App = () => {
   const [showCelebration, setShowCelebration] = useState(false);
   const answerInputRef = useRef(null);
 
+  // In-app purchase state
+  const [adsRemoved, setAdsRemoved] = useState(false);
+  const [purchaseLoading, setPurchaseLoading] = useState(false);
+  const [productInfo, setProductInfo] = useState(null);
+
   // Spaced repetition intervals (in number of problems)
   const INTERVALS = [1, 3, 7, 15, 30];
 
-  // Initialize AdMob on mount
+  // Load ad-free status from localStorage on mount
   useEffect(() => {
+    try {
+      const adFreeStatus = localStorage.getItem("timesTableAdFree");
+      if (adFreeStatus === "true") {
+        setAdsRemoved(true);
+      }
+    } catch (error) {
+      console.error("Error loading ad-free status:", error);
+    }
+  }, []);
+
+  // Initialize in-app purchases
+  useEffect(() => {
+    const initPurchases = async () => {
+      try {
+        // Get the appropriate product ID for the platform
+        const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+        const productId = isIOS ? PRODUCT_IDS.ios : PRODUCT_IDS.android;
+
+        // Get product info to display price
+        const products = await NativePurchases.getProducts({
+          productIdentifiers: [productId]
+        });
+
+        if (products.products && products.products.length > 0) {
+          setProductInfo(products.products[0]);
+        }
+      } catch (error) {
+        console.error('Error initializing purchases:', error);
+      }
+    };
+
+    initPurchases();
+  }, []);
+
+  // Initialize AdMob on mount (only if ads not removed)
+  useEffect(() => {
+    if (adsRemoved) {
+      // Ensure banner is removed if ads were purchased
+      AdMob.removeBanner().catch(() => {});
+      return;
+    }
+
     const initAdMob = async () => {
       try {
         await AdMob.initialize({
@@ -156,7 +210,69 @@ const App = () => {
     return () => {
       AdMob.removeBanner();
     };
-  }, []);
+  }, [adsRemoved]);
+
+  // Handle purchasing remove ads
+  const handlePurchaseRemoveAds = async () => {
+    if (purchaseLoading) return;
+
+    setPurchaseLoading(true);
+    try {
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const productId = isIOS ? PRODUCT_IDS.ios : PRODUCT_IDS.android;
+
+      const result = await NativePurchases.purchaseProduct({
+        productIdentifier: productId
+      });
+
+      if (result.transactionId) {
+        // Purchase successful
+        localStorage.setItem("timesTableAdFree", "true");
+        setAdsRemoved(true);
+        await AdMob.removeBanner();
+      }
+    } catch (error) {
+      // User cancelled or error occurred
+      console.error('Purchase error:', error);
+      if (error.code !== 'USER_CANCELLED') {
+        alert('Purchase failed. Please try again.');
+      }
+    } finally {
+      setPurchaseLoading(false);
+    }
+  };
+
+  // Handle restoring purchases
+  const handleRestorePurchases = async () => {
+    if (purchaseLoading) return;
+
+    setPurchaseLoading(true);
+    try {
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const productId = isIOS ? PRODUCT_IDS.ios : PRODUCT_IDS.android;
+
+      const result = await NativePurchases.restorePurchases();
+
+      // Check if remove ads product was previously purchased
+      const hasRemoveAds = result.transactions?.some(
+        (t) => t.productIdentifier === productId
+      );
+
+      if (hasRemoveAds) {
+        localStorage.setItem("timesTableAdFree", "true");
+        setAdsRemoved(true);
+        await AdMob.removeBanner();
+        alert('Purchase restored successfully!');
+      } else {
+        alert('No previous purchases found.');
+      }
+    } catch (error) {
+      console.error('Restore error:', error);
+      alert('Failed to restore purchases. Please try again.');
+    } finally {
+      setPurchaseLoading(false);
+    }
+  };
 
   // Load users from localStorage on mount
   useEffect(() => {
@@ -458,8 +574,35 @@ const App = () => {
   // User Selection Screen
   if (screen === "select") {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-400 via-pink-400 to-blue-400 p-4 pb-20">
+      <div className={`min-h-screen bg-gradient-to-br from-purple-400 via-pink-400 to-blue-400 p-4 ${adsRemoved ? 'pb-4' : 'pb-20'}`}>
         <div className="max-w-4xl mx-auto py-8">
+          {/* Remove Ads Banner */}
+          {!adsRemoved && productInfo && (
+            <div className="bg-gradient-to-r from-yellow-400 to-orange-400 rounded-2xl shadow-xl p-4 mb-6">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div className="text-white font-bold text-lg text-center sm:text-left">
+                  Enjoy ad-free learning!
+                </div>
+                <div className="flex flex-col items-center gap-2">
+                  <button
+                    onClick={handlePurchaseRemoveAds}
+                    disabled={purchaseLoading}
+                    className="bg-white text-orange-600 font-bold px-6 py-2 rounded-xl hover:bg-orange-50 transition-all disabled:opacity-50"
+                  >
+                    {purchaseLoading ? 'Processing...' : `Remove Ads - ${productInfo.priceString || '$0.99'}`}
+                  </button>
+                  <button
+                    onClick={handleRestorePurchases}
+                    disabled={purchaseLoading}
+                    className="text-white/90 text-sm underline hover:text-white"
+                  >
+                    Restore Purchase
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="bg-white rounded-3xl shadow-2xl p-8">
             <div className="flex items-center justify-center gap-3 mb-8">
               <Users className="w-12 h-12 text-purple-600" />
@@ -679,7 +822,7 @@ const App = () => {
   const practiceTheme = getTheme(currentUser.theme);
 
   return (
-    <div className={`min-h-screen bg-gradient-to-br ${practiceTheme.bg} p-4 pb-20`}>
+    <div className={`min-h-screen bg-gradient-to-br ${practiceTheme.bg} p-4 ${adsRemoved ? 'pb-4' : 'pb-20'}`}>
       <div className="max-w-2xl mx-auto">
         {/* Header */}
         <div className="bg-white rounded-3xl shadow-2xl p-6 mb-6">
