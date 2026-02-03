@@ -184,21 +184,14 @@ const App = () => {
     const initAdMob = async () => {
       try {
         await AdMob.initialize({
-          initializeForTesting: true, // Remove in production
           tagForChildDirectedTreatment: true, // COPPA compliance
           tagForUnderAgeOfConsent: true,
         });
 
-        // Platform-specific test ad unit IDs
-        const adId = /iPhone|iPad|iPod/i.test(navigator.userAgent)
-          ? 'ca-app-pub-3940256099942544/2934735716' // iOS test banner
-          : 'ca-app-pub-3940256099942544/6300978111'; // Android test banner
-
         await AdMob.showBanner({
-          adId,
+          adId: 'ca-app-pub-2541513500831292/7254426918',
           adSize: BannerAdSize.BANNER,
           position: BannerAdPosition.BOTTOM_CENTER,
-          isTesting: true, // Remove in production
         });
       } catch (error) {
         console.error('AdMob initialization error:', error);
