@@ -577,7 +577,7 @@ const App = () => {
       <div className={`min-h-screen bg-gradient-to-br from-purple-400 via-pink-400 to-blue-400 p-4 ${adsRemoved ? 'pb-4' : 'pb-20'}`}>
         <div className="max-w-4xl mx-auto py-8">
           {/* Remove Ads Banner */}
-          {!adsRemoved && productInfo && (
+          {!adsRemoved && (
             <div className="bg-gradient-to-r from-yellow-400 to-orange-400 rounded-2xl shadow-xl p-4 mb-6">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="text-white font-bold text-lg text-center sm:text-left">
@@ -589,7 +589,7 @@ const App = () => {
                     disabled={purchaseLoading}
                     className="bg-white text-orange-600 font-bold px-6 py-2 rounded-xl hover:bg-orange-50 transition-all disabled:opacity-50"
                   >
-                    {purchaseLoading ? 'Processing...' : `Remove Ads - ${productInfo.priceString || '$0.99'}`}
+                    {purchaseLoading ? 'Processing...' : `Remove Ads - ${productInfo?.priceString || '$0.99'}`}
                   </button>
                   <button
                     onClick={handleRestorePurchases}
