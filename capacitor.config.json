@@ -1,5 +1,8 @@
 {
   "appId": "com.timestable.trainer",
   "appName": "Times Table Fun",
-  "webDir": "dist"
+  "webDir": "dist",
+  "ios": {
+    "hideFormAccessoryBar": true
+  }
 }
