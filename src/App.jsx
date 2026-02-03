@@ -10,6 +10,7 @@ import {
   Settings,
   Trash2,
 } from "lucide-react";
+import { AdMob, BannerAdSize, BannerAdPosition } from '@capacitor-community/admob';
 
 const DIFFICULTY_OPTIONS = [
   { value: 5, label: "2-5", description: "Beginner" },
@@ -123,6 +124,39 @@ const App = () => {
 
   // Spaced repetition intervals (in number of problems)
   const INTERVALS = [1, 3, 7, 15, 30];
+
+  // Initialize AdMob on mount
+  useEffect(() => {
+    const initAdMob = async () => {
+      try {
+        await AdMob.initialize({
+          initializeForTesting: true, // Remove in production
+          tagForChildDirectedTreatment: true, // COPPA compliance
+          tagForUnderAgeOfConsent: true,
+        });
+
+        // Platform-specific test ad unit IDs
+        const adId = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+          ? 'ca-app-pub-3940256099942544/2934735716' // iOS test banner
+          : 'ca-app-pub-3940256099942544/6300978111'; // Android test banner
+
+        await AdMob.showBanner({
+          adId,
+          adSize: BannerAdSize.BANNER,
+          position: BannerAdPosition.BOTTOM_CENTER,
+          isTesting: true, // Remove in production
+        });
+      } catch (error) {
+        console.error('AdMob initialization error:', error);
+      }
+    };
+
+    initAdMob();
+
+    return () => {
+      AdMob.removeBanner();
+    };
+  }, []);
 
   // Load users from localStorage on mount
   useEffect(() => {
@@ -424,7 +458,7 @@ const App = () => {
   // User Selection Screen
   if (screen === "select") {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-400 via-pink-400 to-blue-400 p-4">
+      <div className="min-h-screen bg-gradient-to-br from-purple-400 via-pink-400 to-blue-400 p-4 pb-20">
         <div className="max-w-4xl mx-auto py-8">
           <div className="bg-white rounded-3xl shadow-2xl p-8">
             <div className="flex items-center justify-center gap-3 mb-8">
@@ -645,7 +679,7 @@ const App = () => {
   const practiceTheme = getTheme(currentUser.theme);
 
   return (
-    <div className={`min-h-screen bg-gradient-to-br ${practiceTheme.bg} p-4`}>
+    <div className={`min-h-screen bg-gradient-to-br ${practiceTheme.bg} p-4 pb-20`}>
       <div className="max-w-2xl mx-auto">
         {/* Header */}
         <div className="bg-white rounded-3xl shadow-2xl p-6 mb-6">
