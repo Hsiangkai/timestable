@@ -571,28 +571,21 @@ const App = () => {
         <div className="max-w-4xl mx-auto py-8">
           {/* Remove Ads Banner */}
           {!adsRemoved && (
-            <div className="bg-gradient-to-r from-yellow-400 to-orange-400 rounded-2xl shadow-xl p-4 mb-6">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="text-white font-bold text-lg text-center sm:text-left">
-                  Enjoy ad-free learning!
-                </div>
-                <div className="flex flex-col items-center gap-2">
-                  <button
-                    onClick={handlePurchaseRemoveAds}
-                    disabled={purchaseLoading}
-                    className="bg-white text-orange-600 font-bold px-6 py-2 rounded-xl hover:bg-orange-50 transition-all disabled:opacity-50"
-                  >
-                    {purchaseLoading ? 'Processing...' : `Remove Ads - ${productInfo?.priceString || '$0.99'}`}
-                  </button>
-                  <button
-                    onClick={handleRestorePurchases}
-                    disabled={purchaseLoading}
-                    className="text-white/90 text-sm underline hover:text-white"
-                  >
-                    Restore Purchase
-                  </button>
-                </div>
-              </div>
+            <div className="bg-gradient-to-r from-yellow-400 to-orange-400 rounded-xl shadow-lg px-4 py-2 mb-4 flex items-center justify-between gap-2">
+              <button
+                onClick={handlePurchaseRemoveAds}
+                disabled={purchaseLoading}
+                className="bg-white text-orange-600 font-bold px-4 py-1.5 rounded-lg text-sm hover:bg-orange-50 transition-all disabled:opacity-50"
+              >
+                {purchaseLoading ? '...' : `Remove Ads ${productInfo?.priceString || '$0.99'}`}
+              </button>
+              <button
+                onClick={handleRestorePurchases}
+                disabled={purchaseLoading}
+                className="text-white/90 text-xs underline hover:text-white"
+              >
+                Restore
+              </button>
             </div>
           )}
 
