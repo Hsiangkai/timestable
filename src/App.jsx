@@ -571,18 +571,18 @@ const App = () => {
         <div className="max-w-4xl mx-auto py-8">
           {/* Remove Ads Banner */}
           {!adsRemoved && (
-            <div className="bg-gradient-to-r from-yellow-400 to-orange-400 rounded-xl shadow-lg px-4 py-2 mb-4 flex items-center justify-between gap-2">
+            <div className="bg-orange-400 rounded-lg px-3 py-1.5 mb-3 flex items-center justify-between">
               <button
                 onClick={handlePurchaseRemoveAds}
                 disabled={purchaseLoading}
-                className="bg-white text-orange-600 font-bold px-4 py-1.5 rounded-lg text-sm hover:bg-orange-50 transition-all disabled:opacity-50"
+                className="bg-white text-orange-600 font-semibold px-3 py-1 rounded-md text-xs hover:bg-orange-50 transition-all disabled:opacity-50"
               >
                 {purchaseLoading ? '...' : `Remove Ads ${productInfo?.priceString || '$0.99'}`}
               </button>
               <button
                 onClick={handleRestorePurchases}
                 disabled={purchaseLoading}
-                className="text-white/90 text-xs underline hover:text-white"
+                className="text-white/80 text-xs underline"
               >
                 Restore
               </button>
